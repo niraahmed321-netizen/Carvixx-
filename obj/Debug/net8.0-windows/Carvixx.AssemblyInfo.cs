@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Carvixx")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ff80a79d4483b71bf382d6536338a6bc79334aea")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+384d17e138003a3e503407a8c50da9ef0407228b")]
 [assembly: System.Reflection.AssemblyProductAttribute("Carvixx")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Carvixx")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
