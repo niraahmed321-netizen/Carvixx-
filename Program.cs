@@ -12,7 +12,8 @@ namespace Carvixx
             Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new Carvixx.Forms.MainForm());
+            var state = Carvixx.Data.SeedData.Create();
+            Application.Run(new Carvixx.Forms.MainForm(state));
         }
     }
 }

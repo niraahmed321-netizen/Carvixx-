@@ -8,6 +8,7 @@ namespace Carvixx.Forms
     // Everything is built in code. The nested classes at the bottom are the custom controls.
     public partial class MainForm : Form
     {
+        private readonly ApplicationState _state;
         // ---------- colors (sampled from the preview) ----------
         private static readonly Color Bg = Color.FromArgb(8, 11, 20);
         private static readonly Color Panel1 = Color.FromArgb(15, 21, 37);
@@ -51,9 +52,10 @@ namespace Carvixx.Forms
         private Label lblBrowse = new Label();
         private FlowLayoutPanel categories = new FlowLayoutPanel();
 
-        public MainForm()
+        public MainForm(ApplicationState state)
         {
             InitializeComponent();
+            _state = state;
             BuildUi();
         }
 
@@ -140,9 +142,33 @@ namespace Carvixx.Forms
         private void OnTabClick(object? sender, EventArgs e)
         {
             activeTab = (int)((Label)sender!).Tag!;
-            ShowHome();                                      // every tab shows Home for now
+
+            if (activeTab == 1)
+            {
+                OpenServiceCenters();
+            }
+            else
+            {
+                ShowHome();
+                ShowActiveTab();
+            }
+        }
+
+        private void OpenServiceCenters()
+        {
+            ShowPage(new ServiceCentersForm(_state, OpenCenterDetails));
+            activeTab = 1;
             ShowActiveTab();
-            // Later: show the matching page for each tab here.
+        }
+
+        private void OpenCenterDetails(ServiceCenter center)
+        {
+            BeginInvoke(new Action(() =>
+            {
+                ShowPage(new CenterDetailsForm(_state, center));
+                activeTab = 1;
+                ShowActiveTab();
+            }));
         }
 
         private void ShowActiveTab()
@@ -295,7 +321,7 @@ namespace Carvixx.Forms
             profilePanel.Visible = false;
             body.Visible = true;
             body.BringToFront();
-            header.BringToFront();
+            header.SendToBack();
         }
         private Control? currentPage;
 
@@ -310,11 +336,16 @@ namespace Carvixx.Forms
                 currentPage.Dispose();
             }
 
+            if (page is Form form)
+            {
+                form.TopLevel = false;
+                form.FormBorderStyle = FormBorderStyle.None;
+            }
+
             currentPage = page;
             page.Dock = DockStyle.Fill;
-            page.Visible = true;
-
             Controls.Add(page);
+            page.Visible = true;
             page.BringToFront();
             header.BringToFront();
 
