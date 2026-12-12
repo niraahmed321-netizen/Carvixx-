@@ -1,6 +1,7 @@
 ﻿using System.Drawing.Drawing2D;
 using Carvixx.Data;
 using Carvixx.Models;
+using Carvixx.Managers;
 
 namespace Carvixx.Forms
 {
@@ -8,7 +9,9 @@ namespace Carvixx.Forms
     // Everything is built in code. The nested classes at the bottom are the custom controls.
     public partial class MainForm : Form
     {
+
         private readonly ApplicationState _state;
+
         // ---------- colors (sampled from the preview) ----------
         private static readonly Color Bg = Color.FromArgb(8, 11, 20);
         private static readonly Color Panel1 = Color.FromArgb(15, 21, 37);
@@ -54,10 +57,12 @@ namespace Carvixx.Forms
 
         public MainForm(ApplicationState state)
         {
+          
             InitializeComponent();
             _state = state;
             BuildUi();
         }
+
 
         // =====================================================================
         private void BuildUi()
@@ -311,7 +316,7 @@ namespace Carvixx.Forms
 
             activeTab = -1;
             ShowActiveTab();
-            header.BringToFront();
+            header.SendToBack(); ;
         }
 
         private void ShowHome()
