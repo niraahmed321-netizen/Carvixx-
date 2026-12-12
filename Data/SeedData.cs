@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Carvixx.Helpers;
 
 using System;
 using Carvixx.Enums;
@@ -36,56 +37,36 @@ namespace Carvixx.Data
                 Type = VehicleType.Car
             });
 
-            // Service Centers
-            state.ServiceCenters.Add(new ServiceCenter
-            {
-                Id = 1,
-                Name = "Carvixx Center",
-                Address = "New Mansoura",
-                PhoneNumber = "01100000000",
-                Rating = 4.5
-            });
+            // ---------------- Service Centers + Services (Member 3) ----------------
+            ServiceCenter mina = AddCenter(state, "Mina Turbo Service Center", "Heliopolis", "Cairo", "01279628882", 4.6,
+                "Mon-Sat, 12:00 PM - 4:00 PM", "center_mina_turbo", "BMW", "MINI");
+            // exactly the six services shown in the preview
+            AddService(state, mina, "Brake Services", "Brake inspection and repair", 950, 90, ServiceImportance.Critical);
+            AddService(state, mina, "Oil Change", "Engine oil and filter replacement", 450, 30, ServiceImportance.High);
+            AddService(state, mina, "Computer Diagnostics (OBD Scan)", "Full computer scan of the car", 250, 30, ServiceImportance.Medium);
+            AddService(state, mina, "AC Repair", "Air conditioning repair", 1200, 120, ServiceImportance.Medium);
+            AddService(state, mina, "Suspension Repair", "Shocks, springs and arms", 1400, 150, ServiceImportance.High);
+            AddService(state, mina, "Transmission Repair", "Gearbox inspection and repair", 4500, 300, ServiceImportance.Critical);
 
-            // Services
-            state.Services.Add(new Service
-            {
-                Id = 1,
-                Name = "Oil Change",
-                Description = "Engine oil replacement",
-                Price = 500,
-                Duration = 30,
-                ServiceCenterId = 1
-            });
+            ServiceCenter weFix = AddCenter(state, "We Fix", "Heliopolis", "Cairo", "01000000001", 4.4,
+                "Daily, 10:00 AM - 8:00 PM", "center_we_fix", "Kia", "Hyundai", "Nissan");
+            AddStandardServices(state, weFix, 0.90);
 
-            state.Services.Add(new Service
-            {
-                Id = 2,
-                Name = "Engine Repair",
-                Description = "Engine inspection and repair",
-                Price = 1500,
-                Duration = 90,
-                ServiceCenterId = 1
-            });
+            ServiceCenter stuttgart = AddCenter(state, "Stuttgart Mercedes Center", "New Cairo", "Cairo", "01000000002", 4.8,
+                "Sat-Thu, 9:00 AM - 6:00 PM", "center_stuttgart", "Mercedes-Benz");
+            AddStandardServices(state, stuttgart, 1.30);
 
-            state.Services.Add(new Service
-            {
-                Id = 3,
-                Name = "Brake Repair",
-                Description = "Brake system repair",
-                Price = 1000,
-                Duration = 60,
-                ServiceCenterId = 1
-            });
+            ServiceCenter mService = AddCenter(state, "M Service", "Nasr City", "Cairo", "01000000003", 4.5,
+                "Daily, 11:00 AM - 9:00 PM", "center_m_service", "BMW", "MINI");
+            AddStandardServices(state, mService, 1.10);
 
-            state.Services.Add(new Service
-            {
-                Id = 4,
-                Name = "Car Wash",
-                Description = "Full car wash",
-                Price = 200,
-                Duration = 30,
-                ServiceCenterId = 1
-            });
+            ServiceCenter drVolks = AddCenter(state, "Dr Volks", "Maadi", "Cairo", "01000000004", 4.3,
+                "Sat-Thu, 10:00 AM - 7:00 PM", "center_dr_volks", "Volkswagen", "SEAT", "Audi");
+            AddStandardServices(state, drVolks, 1.00);
+
+            ServiceCenter smartCars = AddCenter(state, "Smart Cars", "Maadi", "Cairo", "01000000005", 4.2,
+                "Daily, 9:00 AM - 5:00 PM", "center_smart_cars", "BMW", "Mercedes-Benz");
+            AddStandardServices(state, smartCars, 0.95);
 
             // Booking
             state.Bookings.Add(new Booking
@@ -152,5 +133,59 @@ namespace Carvixx.Data
 
             return state;
         }
+
+        private static ServiceCenter AddCenter(ApplicationState state, string name, string area, string governorate,
+                string phone, double rating, string hours, string imageName, params string[] brands)
+        {
+            ServiceCenter c = new ServiceCenter
+            {
+                Id = IdGenerator.GenerateId(state.ServiceCenters, x => x.Id),
+                Name = name,
+                Address = area + ", " + governorate,
+                PhoneNumber = phone,
+                Rating = rating,
+                Area = area,
+                Governorate = governorate,
+                WorkingHours = hours,
+                ImageName = imageName,
+                Brands = new List<string>(brands)
+            };
+            state.ServiceCenters.Add(c);
+            return c;
+        }
+
+        private static void AddService(ApplicationState state, ServiceCenter center, string name, string description,
+            double price, int minutes, ServiceImportance importance)
+        {
+            state.Services.Add(new Service
+            {
+                Id = IdGenerator.GenerateId(state.Services, x => x.Id),
+                Name = name,
+                Description = description,
+                Price = price,
+                Duration = minutes,
+                ServiceCenterId = center.Id,
+                Importance = importance
+            });
+        }
+
+        // the same catalogue for the other centers; "factor" only changes the prices a little
+        private static void AddStandardServices(ApplicationState state, ServiceCenter c, double factor)
+        {
+            AddService(state, c, "Brake Services", "Brake inspection and repair", Price(950, factor), 90, ServiceImportance.Critical);
+            AddService(state, c, "Oil Change", "Engine oil and filter replacement", Price(450, factor), 30, ServiceImportance.High);
+            AddService(state, c, "Computer Diagnostics (OBD Scan)", "Full computer scan of the car", Price(250, factor), 30, ServiceImportance.Medium);
+            AddService(state, c, "AC Repair", "Air conditioning repair", Price(1200, factor), 120, ServiceImportance.Medium);
+            AddService(state, c, "Suspension Repair", "Shocks, springs and arms", Price(1400, factor), 150, ServiceImportance.High);
+            AddService(state, c, "Transmission Repair", "Gearbox inspection and repair", Price(4500, factor), 300, ServiceImportance.Critical);
+            AddService(state, c, "AC Recharge", "Refrigerant refill and leak check", Price(600, factor), 45, ServiceImportance.Low);
+        }
+
+        private static double Price(double basePrice, double factor)
+        {
+            return Math.Round(basePrice * factor / 10.0) * 10.0;
+        }
     }
 }
+
+    
