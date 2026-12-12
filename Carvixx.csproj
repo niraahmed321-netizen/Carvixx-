@@ -8,10 +8,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Folder Include="Managers\" />
-  </ItemGroup>
-
 	<ItemGroup>
 		<None Update="Images\**">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
