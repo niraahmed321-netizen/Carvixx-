@@ -60,7 +60,9 @@ namespace Carvixx.Forms
           
             InitializeComponent();
             _state = state;
+            AppState.Shell = this;
             BuildUi();
+            Shown += (s, e) => { if (!AppState.IsSignedIn) ShowLoginForm(); };
         }
 
 
@@ -152,6 +154,10 @@ namespace Carvixx.Forms
             {
                 OpenServiceCenters();
             }
+            else if (activeTab == 2)
+            {
+                ShowBookings();
+            }
             else
             {
                 ShowHome();
@@ -170,7 +176,7 @@ namespace Carvixx.Forms
         {
             BeginInvoke(new Action(() =>
             {
-                ShowPage(new CenterDetailsForm(_state, center));
+                ShowPage(new CenterDetailsForm(_state, center, bookingManager: AppState.Bookings));
                 activeTab = 1;
                 ShowActiveTab();
             }));
@@ -307,6 +313,12 @@ namespace Carvixx.Forms
 
         private void OnUserButtonClick(object? sender, EventArgs e)
         {
+            if (!AppState.IsSignedIn)
+            {
+                ShowLoginForm();
+                return;
+            }
+
             CloseCurrentPage();
 
             RefreshUser();
@@ -319,9 +331,11 @@ namespace Carvixx.Forms
             header.SendToBack(); ;
         }
 
-        private void ShowHome()
+        public void ShowHome()
         {
             CloseCurrentPage();
+            activeTab = 0;
+            ShowActiveTab();
 
             profilePanel.Visible = false;
             body.Visible = true;
@@ -368,7 +382,7 @@ namespace Carvixx.Forms
         }
         private void OnLogoutClick(object? sender, EventArgs e)
         {
-            Session.CurrentUser = null;
+            AppState.SignOut();
             RefreshUser();
             activeTab = 0;
             ShowHome();

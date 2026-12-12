@@ -1,4 +1,4 @@
-namespace Carvixx
+﻿namespace Carvixx
 {
     internal static class Program
     {
@@ -12,8 +12,10 @@ namespace Carvixx
             Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            var state = Carvixx.Data.SeedData.Create();
+            // Loads the saved data (or the seed data on the first run).
+            var state = Carvixx.Data.AppState.Data;
             Application.Run(new Carvixx.Forms.MainForm(state));
+            Carvixx.Data.AppState.Save();
         }
     }
 }
