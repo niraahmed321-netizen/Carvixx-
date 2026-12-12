@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Windows.Forms;
+using System.Drawing.Drawing2D;
 using Carvixx.Data;
 using Carvixx.Enums;
 using Carvixx.Managers;
@@ -9,239 +6,399 @@ using Carvixx.Models;
 
 namespace Carvixx.Forms
 {
+    // Member 3: "Center Details" page (preview page 7).
+    // Banner, About, Services Offered (left) and "Book an appointment" (right).
+    // On "Book appointment" it calls BookingManager.CreateBooking (Member 4) and raises BookingCreated.
     public partial class CenterDetailsForm : Form
     {
-        private readonly ServiceCenterManager _manager;
-        private readonly ServiceCenter _center;
-        private readonly List<Service> _selectedServices = new List<Service>();
-        private ServicePriority _selectedPriority = ServicePriority.Normal;
+        private readonly ServiceCenter center;
+        private readonly ServiceCenterManager manager;
+        private readonly BookingManager bookingManager;
+        private readonly List<Service> services;
+        private readonly Func<ServiceCenter, Control>? reviewsFactory;
 
-        private static readonly Color Bg = Color.FromArgb(8, 11, 20);
-        private static readonly Color Panel1 = Color.FromArgb(15, 21, 37);
-        private static readonly Color Panel2 = Color.FromArgb(25, 32, 58);
-        private static readonly Color Line = Color.FromArgb(42, 51, 80);
-        private static readonly Color Accent = Color.FromArgb(47, 107, 255);
-        private static readonly Color White = Color.FromArgb(242, 245, 252);
-        private static readonly Color Muted = Color.FromArgb(137, 144, 162);
+        private ServicePriority priority = ServicePriority.Normal;
 
-        private Label lblSummaryCount = new Label();
-        private Label lblSummaryTotal = new Label();
-        private Button[] priorityButtons = new Button[3];
+        public event Action<Booking>? BookingCreated;
 
-        public CenterDetailsForm(ApplicationState state, ServiceCenter center)
+        // controls
+        private CenterBanner banner;
+        private CxPanel aboutCard = new CxPanel();
+        private CxPanel servicesCard = new CxPanel();
+        private CxPanel bookCard = new CxPanel();
+        private List<ServiceTile> tiles = new List<ServiceTile>();
+        private List<CxCheck> checks = new List<CxCheck>();
+        private CxButton[] priorityButtons = new CxButton[3];
+        private CxButton btnBook = new CxButton();
+        private Label lblSum1 = new Label();
+        private Label lblSum2 = new Label();
+        private Control? reviews;
+        private int bookHeight;
+
+        // Same signature MainForm already uses:  new CenterDetailsForm(_state, center)
+        // preselectedServiceNames: services suggested by the Car Check page (Member 2). Can be omitted.
+        // bookingManager: Member 4's shared BookingManager. When omitted a new one is created on the same state.
+        // reviewsFactory: Member 5 can pass a function that builds the Reviews control for this center.
+        public CenterDetailsForm(ApplicationState state, ServiceCenter center,
+                                 IEnumerable<string>? preselectedServiceNames = null,
+                                 BookingManager? bookingManager = null,
+                                 Func<ServiceCenter, Control>? reviewsFactory = null)
         {
-            InitializeComponent();
-            _manager = new ServiceCenterManager(state);
-            _center = center;
-            BuildUi();
-        }
+            this.center = center;
+            manager = new ServiceCenterManager(state);
+            this.bookingManager = bookingManager ?? new BookingManager(state);
+            this.reviewsFactory = reviewsFactory;
+            services = manager.GetServices(center.Id);
 
-        private static Font Px(float px, bool bold) =>
-            new Font("Segoe UI", px, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
-
-        private void BuildUi()
-        {
-            BackColor = Bg;
-            AutoScaleMode = AutoScaleMode.None;
+            TopLevel = false;                       // so MainForm can put it inside itself
             FormBorderStyle = FormBorderStyle.None;
+            AutoScaleMode = AutoScaleMode.None;
+            BackColor = Cx.Bg;
             AutoScroll = true;
+            AutoScrollMargin = new Size(24, 24);
+            DoubleBuffered = true;
 
-            Panel banner = CreateCard(24, 118, 1216, 126, Panel1);
-            banner.Controls.Add(MakeLabel((_center.Name ?? "").ToUpper(), 26, true, White, 24, 58));
-            banner.Controls.Add(MakeLabel(_center.Address ?? "", 13, false, Muted, 26, 94));
-
-            Panel aboutCard = CreateCard(24, 260, 740, 96, Panel1);
-            aboutCard.Controls.Add(MakeLabel("ABOUT", 15, true, White, 20, 16));
-            aboutCard.Controls.Add(MakeLabel("Hours: -", 13, false, Muted, 20, 44));
-            aboutCard.Controls.Add(MakeLabel("Makes: -", 13, false, Muted, 20, 66));
-
-            var services = _manager.GetServicesByCenterId(_center.Id);
-            Panel servicesCard = CreateCard(24, 372, 740, 350, Panel1);
-            servicesCard.Controls.Add(MakeLabel("SERVICES OFFERED", 15, true, White, 20, 16));
-
-            FlowLayoutPanel servicesGrid = new FlowLayoutPanel
-            {
-                Location = new Point(20, 48),
-                Size = new Size(704, 286),
-                BackColor = Panel1,
-                AutoScroll = true
-            };
-
-            foreach (Service service in services)
-            {
-                Panel item = CreateCard(0, 0, 342, 82, Panel1);
-                item.Margin = new Padding(0, 0, 10, 10);
-                item.Controls.Add(MakeLabel(service.Name ?? "", 14, true, White, 14, 14));
-                item.Controls.Add(MakeLabel($"{service.Duration} min  |  EGP {service.Price:N0}", 12, false, Muted, 14, 42));
-                servicesGrid.Controls.Add(item);
-            }
-            servicesCard.Controls.Add(servicesGrid);
-
-            Panel bookingCard = CreateCard(782, 260, 458, 462, Panel1);
-            bookingCard.Controls.Add(MakeLabel("BOOK AN APPOINTMENT", 15, true, White, 20, 16));
-            bookingCard.Controls.Add(MakeLabel("Services (tick one or more)", 12, false, Muted, 20, 46));
-
-            FlowLayoutPanel checkList = new FlowLayoutPanel
-            {
-                Location = new Point(20, 72),
-                Size = new Size(418, 124),
-                FlowDirection = FlowDirection.TopDown,
-                WrapContents = false,
-                AutoScroll = true,
-                BackColor = Panel1
-            };
-
-            foreach (Service service in services)
-            {
-                CheckBox cb = new CheckBox
-                {
-                    Text = $"{service.Name}  ({service.Duration} min, EGP {service.Price:N0})",
-                    Tag = service,
-                    AutoSize = true,
-                    Font = Px(13, false),
-                    ForeColor = White,
-                    BackColor = Panel1,
-                    Margin = new Padding(0, 0, 0, 8),
-                    Cursor = Cursors.Hand
-                };
-                cb.CheckedChanged += OnServiceCheckedChanged;
-                checkList.Controls.Add(cb);
-            }
-            bookingCard.Controls.Add(checkList);
-
-            Panel summaryBox = CreateCard(20, 206, 418, 72, Panel1);
-            lblSummaryCount = MakeLabel("0 services  |  Total time 0 min", 14, true, White, 14, 14);
-            lblSummaryTotal = MakeLabel("Total EGP 0.00", 12, false, Muted, 14, 40);
-            summaryBox.Controls.Add(lblSummaryCount);
-            summaryBox.Controls.Add(lblSummaryTotal);
-            bookingCard.Controls.Add(summaryBox);
-
-            bookingCard.Controls.Add(MakeLabel("Priority", 12, false, Muted, 20, 290));
-            ServicePriority[] priorities = { ServicePriority.Normal, ServicePriority.High, ServicePriority.Emergency };
-            for (int i = 0; i < priorities.Length; i++)
-            {
-                Button btn = new Button
-                {
-                    Text = priorities[i].ToString(),
-                    Tag = priorities[i],
-                    Location = new Point(20 + i * 143, 314),
-                    Size = new Size(132, 36),
-                    FlatStyle = FlatStyle.Flat,
-                    Font = Px(13, true),
-                    ForeColor = White,
-                    BackColor = priorities[i] == _selectedPriority ? Accent : Panel2,
-                    Cursor = Cursors.Hand
-                };
-                btn.FlatAppearance.BorderColor = priorities[i] == _selectedPriority ? Accent : Line;
-                btn.Click += OnPriorityClick;
-                priorityButtons[i] = btn;
-                bookingCard.Controls.Add(btn);
-            }
-
-            Button btnBook = new Button
-            {
-                Text = "Book appointment",
-                Location = new Point(20, 368),
-                Size = new Size(418, 44),
-                FlatStyle = FlatStyle.Flat,
-                Font = Px(14, true),
-                ForeColor = Color.White,
-                BackColor = Accent,
-                Cursor = Cursors.Hand
-            };
-            btnBook.FlatAppearance.BorderSize = 0;
-            bookingCard.Controls.Add(btnBook);
-
-            Label lblNote = new Label
-            {
-                Text = "Free to book. Pay (demo) when the service is done.",
-                Location = new Point(20, 422),
-                Size = new Size(418, 20),
-                TextAlign = ContentAlignment.MiddleCenter,
-                Font = Px(11, false),
-                ForeColor = Muted
-            };
-            bookingCard.Controls.Add(lblNote);
-
+            banner = new CenterBanner(center);
             Controls.Add(banner);
+            BuildAbout();
+            BuildServices();
+            BuildBook();
+            if (reviewsFactory != null)
+            {
+                reviews = reviewsFactory(center);
+                Controls.Add(reviews);
+            }
+
+            if (preselectedServiceNames != null)
+            {
+                for (int i = 0; i < services.Count; i++)
+                    if (preselectedServiceNames.Any(n => string.Equals(n, services[i].Name, StringComparison.OrdinalIgnoreCase)))
+                        checks[i].Checked = true;
+            }
+            UpdateSummary();
+
+            Resize += new EventHandler(OnPageResize);
+            OnPageResize(null, EventArgs.Empty);
+        }
+
+        // ---------------------------------------------------------------- About card
+        private void BuildAbout()
+        {
+            Label title = NewLabel("ABOUT", 18, true, Cx.White, 20, 12);
+            Label hours = NewLabel("Hours: " + center.WorkingHours, 14, false, Cx.White, 20, 41);
+            Label makes = NewLabel("Makes: " + string.Join(", ", center.Brands), 13, false, Cx.Muted, 20, 62);
+            aboutCard.Controls.Add(title);
+            aboutCard.Controls.Add(hours);
+            aboutCard.Controls.Add(makes);
             Controls.Add(aboutCard);
+        }
+
+        // ---------------------------------------------------------------- Services Offered card
+        private void BuildServices()
+        {
+            servicesCard.Controls.Add(NewLabel("SERVICES OFFERED", 18, true, Cx.White, 20, 14));
+            foreach (Service s in services)
+            {
+                ServiceTile tile = new ServiceTile(s);
+                tiles.Add(tile);
+                servicesCard.Controls.Add(tile);
+            }
             Controls.Add(servicesCard);
-            Controls.Add(bookingCard);
         }
 
-        private void OnServiceCheckedChanged(object? sender, EventArgs e)
+        // ---------------------------------------------------------------- Book an appointment card
+        private void BuildBook()
         {
-            if (sender is CheckBox cb && cb.Tag is Service service)
-            {
-                if (cb.Checked)
-                {
-                    if (!_selectedServices.Contains(service))
-                        _selectedServices.Add(service);
-                }
-                else
-                {
-                    _selectedServices.Remove(service);
-                }
+            bookCard.Controls.Add(NewLabel("BOOK AN APPOINTMENT", 18, true, Cx.White, 20, 14));
+            bookCard.Controls.Add(NewLabel("Services (tick one or more)", 11, true, Cx.Muted, 20, 46));
 
-                UpdateSummary();
+            int y = 68;
+            foreach (Service s in services)
+            {
+                CxCheck chk = new CxCheck();
+                chk.Text = ShortName(s.Name) + "  (" + s.Duration + " min, " + ServiceCenterManager.FormatMoneyShort(s.Price)
+                           + ", " + s.Importance + ")";
+                chk.SetBounds(20, y, 390, 24);
+                chk.CheckedChanged += new EventHandler(OnCheckChanged);
+                checks.Add(chk);
+                bookCard.Controls.Add(chk);
+                y += 30;
             }
+            y += 8;
+
+            // summary box
+            CxPanel sum = new CxPanel();
+            sum.Fill = Cx.Deep; sum.Border = Cx.Inner; sum.Radius = 10;
+            sum.SetBounds(20, y, 390, 66);
+            MakeLabel(lblSum1, "", 13, true, Cx.White); lblSum1.Location = new Point(14, 10);
+            MakeLabel(lblSum2, "", 12, false, Cx.Muted); lblSum2.Location = new Point(14, 34);
+            sum.Controls.Add(lblSum1);
+            sum.Controls.Add(lblSum2);
+            bookCard.Controls.Add(sum);
+            y += 66 + 14;
+
+            // priority
+            bookCard.Controls.Add(NewLabel("Priority", 11, true, Cx.Muted, 20, y));
+            y += 19;
+            string[] names = { "Normal", "High", "Emergency" };
+            ServicePriority[] values = { ServicePriority.Normal, ServicePriority.High, ServicePriority.Emergency };
+            for (int i = 0; i < 3; i++)
+            {
+                CxButton b = new CxButton();
+                b.Text = names[i];
+                b.Font = Cx.Px(13, true);
+                b.Tag = values[i];
+                b.SetBounds(20 + i * 132, y, 125, 35);
+                b.Click += new EventHandler(OnPriorityClick);
+                priorityButtons[i] = b;
+                bookCard.Controls.Add(b);
+            }
+            RefreshPriorityButtons();
+            y += 35 + 16;
+
+            // book button
+            btnBook.Text = "Book appointment";
+            btnBook.SetBounds(20, y, 390, 46);
+            btnBook.Click += new EventHandler(OnBookClick);
+            bookCard.Controls.Add(btnBook);
+            y += 46 + 16;
+
+            Label note = NewLabel("Free to book. Pay (demo) when the service is done.", 11, false, Cx.Muted, 20, y);
+            note.AutoSize = false;
+            note.Size = new Size(390, 16);
+            note.TextAlign = ContentAlignment.MiddleCenter;
+            bookCard.Controls.Add(note);
+            y += 16 + 20;
+
+            bookHeight = y;
+            Controls.Add(bookCard);
         }
 
-        private void OnPriorityClick(object? sender, EventArgs e)
+        // ---------------------------------------------------------------- behaviour
+        private List<Service> GetSelected()
         {
-            if (sender is Button clicked && clicked.Tag is ServicePriority priority)
-            {
-                _selectedPriority = priority;
+            List<Service> selected = new List<Service>();
+            for (int i = 0; i < services.Count; i++)
+                if (checks[i].Checked) selected.Add(services[i]);
+            return selected;
+        }
 
-                foreach (Button btn in priorityButtons)
-                {
-                    bool isSelected = btn.Tag is ServicePriority p && p == _selectedPriority;
-                    btn.BackColor = isSelected ? Accent : Panel2;
-                    btn.FlatAppearance.BorderColor = isSelected ? Accent : Line;
-                }
-            }
+        private void OnCheckChanged(object? sender, EventArgs e)
+        {
+            UpdateSummary();
         }
 
         private void UpdateSummary()
         {
-            int count = _selectedServices.Count;
-            int totalMinutes = _manager.CalculateTotalDuration(_selectedServices);
-            double totalPrice = _manager.CalculateTotalPrice(_selectedServices);
-
-            string serviceWord = count == 1 ? "service" : "services";
-            lblSummaryCount.Text = $"{count} {serviceWord}  |  Total time {FormatDuration(totalMinutes)}";
-            lblSummaryTotal.Text = $"Total EGP {totalPrice:N2}";
-        }
-
-        private static string FormatDuration(int totalMinutes)
-        {
-            if (totalMinutes <= 0)
-                return "0 min";
-
-            int hours = totalMinutes / 60;
-            int mins = totalMinutes % 60;
-
-            if (hours == 0)
-                return $"{mins} min";
-
-            if (mins == 0)
-                return $"{hours} h";
-
-            return $"{hours} h {mins} min";
-        }
-
-        private static Panel CreateCard(int x, int y, int w, int h, Color bg)
-        {
-            Panel p = new Panel { Location = new Point(x, y), Size = new Size(w, h), BackColor = bg };
-            p.Paint += (s, e) =>
+            ServiceTotals t = manager.CalculateTotals(GetSelected());
+            if (t.Count == 0)
             {
-                using Pen pen = new Pen(Line);
-                e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
-            };
-            return p;
+                lblSum1.Text = "No services selected";
+                lblSum2.Text = "Importance: -  |  Total " + ServiceCenterManager.FormatMoney(0);
+                return;
+            }
+            lblSum1.Text = t.Count + (t.Count == 1 ? " service" : " services") + "  |  Total time " +
+                           ServiceCenterManager.FormatDuration(t.Minutes);
+            lblSum2.Text = "Importance: " + t.Importance + "  |  Total " + ServiceCenterManager.FormatMoney(t.Price);
         }
 
-        private static Label MakeLabel(string text, float px, bool bold, Color color, int x, int y) =>
-            new Label { Text = text, Font = Px(px, bold), ForeColor = color, BackColor = Color.Transparent, Location = new Point(x, y), AutoSize = true };
+        private void OnPriorityClick(object? sender, EventArgs e)
+        {
+            priority = (ServicePriority)((CxButton)sender!).Tag!;
+            RefreshPriorityButtons();
+        }
+
+        private void RefreshPriorityButtons()
+        {
+            foreach (CxButton b in priorityButtons)
+                b.Primary = ((ServicePriority)b.Tag!) == priority;
+        }
+
+        private void OnBookClick(object? sender, EventArgs e)
+        {
+            User? user = Session.CurrentUser;
+            if (user == null)
+            {
+                MessageBox.Show("Please log in first.", "Book appointment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            List<Service> selected = GetSelected();
+            if (selected.Count == 0)
+            {
+                MessageBox.Show("Tick at least one service.", "Book appointment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            Vehicle? vehicle = manager.GetVehicleForBooking(user);
+            if (vehicle == null)
+            {
+                MessageBox.Show("Add a vehicle first (My Garage), then book.", "Book appointment",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            Booking booking = bookingManager.CreateBooking(user, vehicle, center, selected, priority);
+
+            ServiceTotals t = manager.CalculateTotals(selected);
+            double feePercent = ServiceCenterManager.PriorityFeePercent(priority);
+            double total = t.Price + t.Price * feePercent / 100.0;
+            string fee = feePercent > 0 ? "\nPriority fee: " + feePercent + "%" : "";
+            MessageBox.Show("Booking #" + booking.Id + " created at " + center.Name + ".\n" +
+                            "Services: " + t.Count + "  |  Time: " + ServiceCenterManager.FormatDuration(t.Minutes) + "\n" +
+                            "Priority: " + priority + fee + "\n" +
+                            "Total: " + ServiceCenterManager.FormatMoney(total) + "\n\nFree to book. Pay (demo) when the service is done.",
+                            "Booking created", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            // reset the form
+            foreach (CxCheck c in checks) c.Checked = false;
+            priority = ServicePriority.Normal;
+            RefreshPriorityButtons();
+            UpdateSummary();
+
+            BookingCreated?.Invoke(booking);
+        }
+
+        // ---------------------------------------------------------------- layout
+        private void OnPageResize(object? sender, EventArgs e)
+        {
+            const int rightW = 430, gap = 26;
+            int w = Math.Max(600, ClientSize.Width);
+            int leftW = Math.Max(460, w - 48 - rightW - gap);
+
+            banner.SetBounds(24, 11, leftW + gap + rightW, 170);
+            aboutCard.SetBounds(24, 197, leftW, 90);
+
+            int rows = (tiles.Count + 1) / 2;
+            int tileW = (leftW - 40 - 19) / 2;
+            int cardH = 52 + rows * 86 + Math.Max(0, rows - 1) * 13 + 20;
+            servicesCard.SetBounds(24, 301, leftW, cardH);
+            for (int i = 0; i < tiles.Count; i++)
+                tiles[i].SetBounds(20 + (i % 2) * (tileW + 19), 52 + (i / 2) * 99, tileW, 86);
+
+            if (reviews != null)
+                reviews.SetBounds(24, servicesCard.Bottom + 13, leftW, reviews.Height > 0 ? reviews.Height : 300);
+
+            bookCard.SetBounds(24 + leftW + gap, 197, rightW, bookHeight);
+        }
+
+        // ---------------------------------------------------------------- helpers
+        private static string ShortName(string name)
+        {
+            return name.Length > 24 ? name.Substring(0, 22) + "..." : name;
+        }
+
+        private static Label NewLabel(string text, float px, bool bold, Color color, int x, int y)
+        {
+            Label l = new Label();
+            MakeLabel(l, text, px, bold, color);
+            l.Location = new Point(x, y);
+            return l;
+        }
+
+        private static void MakeLabel(Label l, string text, float px, bool bold, Color color)
+        {
+            l.Text = text;
+            l.Font = Cx.Px(px, bold);
+            l.ForeColor = color;
+            l.BackColor = Color.Transparent;
+            l.AutoSize = true;
+            l.Margin = new Padding(0);
+            l.Padding = new Padding(0);
+        }
+
+        // =====================================================================
+        //  banner: photo + dark shade + name + location
+        // =====================================================================
+        private class CenterBanner : Control
+        {
+            private readonly string title;
+            private readonly string location;
+            private readonly Image? image;
+
+            public CenterBanner(ServiceCenter c)
+            {
+                title = c.Name.ToUpper();
+                location = "◉ " + c.Area + ", " + c.Governorate;
+                image = Cx.LoadImage(c.ImageName);
+                DoubleBuffered = true;
+                ResizeRedraw = true;
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Cx.Bg);
+                Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+
+                using (GraphicsPath path = Cx.RoundRect(r, 4))
+                {
+                    GraphicsState st = g.Save();
+                    g.SetClip(path, CombineMode.Intersect);
+                    if (image != null)
+                        Cx.DrawCover(g, image, ClientRectangle);
+                    else
+                        using (LinearGradientBrush b = new LinearGradientBrush(ClientRectangle, Color.FromArgb(40, 60, 110), Cx.Bg, 20f))
+                            g.FillRectangle(b, ClientRectangle);
+
+                    using (SolidBrush shade = new SolidBrush(Color.FromArgb(110, 0, 0, 0)))
+                        g.FillRectangle(shade, ClientRectangle);
+                    Rectangle low = new Rectangle(0, Height / 3, Width, Height - Height / 3);
+                    using (LinearGradientBrush grad = new LinearGradientBrush(low, Color.FromArgb(0, 0, 0, 0), Color.FromArgb(190, 0, 0, 0), 90f))
+                        g.FillRectangle(grad, low);
+                    g.Restore(st);
+
+                    using (Pen pen = new Pen(Color.FromArgb(225, 228, 238))) g.DrawPath(pen, path);
+                }
+
+                TextRenderer.DrawText(g, title, Cx.Px(36, true), new Rectangle(24, 88, Width - 48, 50), Color.White,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+                TextRenderer.DrawText(g, location, Cx.Px(15, false), new Rectangle(24, 140, Width - 48, 22), Color.White,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+            }
+        }
+
+        // =====================================================================
+        //  one service tile: name, "90 min | EGP 950", importance pill
+        // =====================================================================
+        private class ServiceTile : CxPanel
+        {
+            private readonly Label name = new Label();
+
+            public ServiceTile(Service s)
+            {
+                Fill = Cx.Panel2; Border = Cx.Inner; Radius = 8;
+
+                name.Text = s.Name;
+                name.Font = Cx.Px(14, true);
+                name.ForeColor = Cx.White;
+                name.BackColor = Color.Transparent;
+                name.AutoSize = false;
+                name.AutoEllipsis = true;
+                name.SetBounds(12, 10, 100, 20);
+
+                Label info = new Label();
+                info.Text = s.Duration + " min  |  " + ServiceCenterManager.FormatMoneyShort(s.Price);
+                info.Font = Cx.Px(12, false);
+                info.ForeColor = Cx.Muted;
+                info.BackColor = Color.Transparent;
+                info.AutoSize = true;
+                info.Location = new Point(12, 34);
+
+                CxPill pill = new CxPill(s.Importance.ToString(), Cx.ImportanceColor(s.Importance));
+                pill.Location = new Point(12, 57);
+
+                Controls.Add(name);
+                Controls.Add(info);
+                Controls.Add(pill);
+            }
+
+            protected override void OnResize(EventArgs eventargs)
+            {
+                base.OnResize(eventargs);
+                name.Width = Math.Max(20, Width - 24);
+            }
+        }
     }
 }

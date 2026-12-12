@@ -1,284 +1,253 @@
-﻿using System;
-using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Windows.Forms;
 using Carvixx.Data;
 using Carvixx.Managers;
 using Carvixx.Models;
 
 namespace Carvixx.Forms
 {
+    // Member 3: "Service Centers" page (preview page 6).
+    // Filters (governorate / make / area) + a grid of center cards.
+    // The page does not open anything itself: it raises CenterSelected and MainForm shows the details page.
     public partial class ServiceCentersForm : Form
     {
-        private readonly ServiceCenterManager _manager;
-        private readonly Action<ServiceCenter>? _onCenterSelected;
+        private readonly ServiceCenterManager manager;
+        private string searchText = "";
 
-        private static readonly Color Bg = Color.FromArgb(8, 11, 20);
-        private static readonly Color Panel1 = Color.FromArgb(15, 21, 37);
-        private static readonly Color Panel2 = Color.FromArgb(25, 32, 58);
-        private static readonly Color Line = Color.FromArgb(42, 51, 80);
-        private static readonly Color Accent = Color.FromArgb(47, 107, 255);
-        private static readonly Color White = Color.FromArgb(242, 245, 252);
-        private static readonly Color Muted = Color.FromArgb(137, 144, 162);
-        private static readonly Color Soft = Color.FromArgb(184, 191, 211);
+        public event Action<ServiceCenter>? CenterSelected;
 
-        private RoundedPanel filterPanel = new RoundedPanel();
-        private ComboBox makesCombo = new ComboBox();
-        private ComboBox areasCombo = new ComboBox();
-        private FlowLayoutPanel centersContainer = new FlowLayoutPanel();
+        private Label lblTitle = new Label();
+        private Label lblSub = new Label();
+        private Label lblEmpty = new Label();
+        private CxPanel filterCard = new CxPanel();
+        private CxCombo cmbGovernorate = new CxCombo();
+        private CxCombo cmbBrand = new CxCombo();
+        private CxCombo cmbArea = new CxCombo();
+        private FlowLayoutPanel cards = new FlowLayoutPanel();
 
-        public ServiceCentersForm(ApplicationState state, Action<ServiceCenter>? onCenterSelected = null)
+        // Same signature MainForm already uses:  new ServiceCentersForm(_state, OpenCenterDetails)
+        // initialBrand: what the user typed in the Home page "Brand" box (can be omitted).
+        public ServiceCentersForm(ApplicationState state, Action<ServiceCenter> openCenter, string? initialBrand = null)
         {
-            InitializeComponent();
-            _manager = new ServiceCenterManager(state);
-            _onCenterSelected = onCenterSelected;
-            BuildUi();
-        }
+            manager = new ServiceCenterManager(state);
+            CenterSelected += openCenter;
 
-        private static Font Px(float px, bool bold) =>
-            new Font("Segoe UI", px, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
-
-        private void BuildUi()
-        {
-            Text = "Service Centers";
-            BackColor = Bg;
-            AutoScaleMode = AutoScaleMode.None;
+            TopLevel = false;                       // so MainForm can put it inside itself
             FormBorderStyle = FormBorderStyle.None;
+            AutoScaleMode = AutoScaleMode.None;
+            BackColor = Cx.Bg;
+            AutoScroll = true;
             DoubleBuffered = true;
 
-            Label title = new Label
-            {
-                Text = "SERVICE CENTERS",
-                Font = Px(36, true),
-                ForeColor = White,
-                BackColor = Color.Transparent,
-                Location = new Point(24, 124),
-                AutoSize = true
-            };
-
-            Label subtitle = new Label
-            {
-                Text = "Find a trusted center and book your service online.",
-                Font = Px(14, false),
-                ForeColor = Muted,
-                BackColor = Color.Transparent,
-                Location = new Point(26, 170),
-                AutoSize = true
-            };
-
-            filterPanel.Fill = Panel1;
-            filterPanel.Border = Line;
-            filterPanel.Radius = 12;
-            filterPanel.Location = new Point(24, 204);
-            filterPanel.Size = new Size(1216, 68);
-
-            Label govLabel = new Label
-            {
-                Text = "Governorate: Cairo",
-                Location = new Point(20, 24),
-                AutoSize = true,
-                Font = Px(13, false),
-                ForeColor = Soft,
-                BackColor = Color.Transparent
-            };
-
-            makesCombo = CreateComboBox("All Makes", 268, 17);
-            areasCombo = CreateComboBox("All areas", 514, 17);
-
-            filterPanel.Controls.Add(govLabel);
-            filterPanel.Controls.Add(makesCombo);
-            filterPanel.Controls.Add(areasCombo);
-
-            centersContainer.Location = new Point(24, 292);
-            centersContainer.Size = new Size(1216, 480);
-            centersContainer.BackColor = Bg;
-            centersContainer.AutoScroll = true;
-            centersContainer.WrapContents = true;
-            centersContainer.FlowDirection = FlowDirection.LeftToRight;
-            centersContainer.Padding = new Padding(0);
-
-            LoadCenters();
-
-            Controls.Add(title);
-            Controls.Add(subtitle);
-            Controls.Add(filterPanel);
-            Controls.Add(centersContainer);
-
-            Resize += OnFormResize;
-            OnFormResize(null, EventArgs.Empty);
+            BuildUi();
+            FillFilters(initialBrand);
+            ApplyFilters();
+            Resize += new EventHandler(OnPageResize);
+            OnPageResize(null, EventArgs.Empty);
         }
 
-        private void OnFormResize(object? sender, EventArgs e)
+        // ---------------------------------------------------------------- build
+        private void BuildUi()
         {
-            int contentWidth = Math.Max(600, ClientSize.Width - 48);
-            filterPanel.Width = contentWidth;
-            centersContainer.Size = new Size(contentWidth, Math.Max(200, ClientSize.Height - 308));
+            MakeLabel(lblTitle, "SERVICE CENTERS", 36, true, Cx.White);
+            lblTitle.Location = new Point(22, 18);
+            MakeLabel(lblSub, "Find a trusted center and book your service online.", 15, false, Cx.Muted);
+            lblSub.Location = new Point(26, 68);
+            Controls.Add(lblTitle);
+            Controls.Add(lblSub);
+
+            filterCard.Radius = 14;
+            cmbGovernorate.SetBounds(16, 16, 245, 37);
+            cmbBrand.SetBounds(276, 16, 221, 37);
+            cmbArea.SetBounds(512, 16, 221, 37);
+            filterCard.Controls.Add(cmbGovernorate);
+            filterCard.Controls.Add(cmbBrand);
+            filterCard.Controls.Add(cmbArea);
+            Controls.Add(filterCard);
+
+            cmbGovernorate.SelectionChanged += new EventHandler(OnGovernorateChanged);
+            cmbBrand.SelectionChanged += new EventHandler(OnFilterChanged);
+            cmbArea.SelectionChanged += new EventHandler(OnFilterChanged);
+
+            cards.BackColor = Cx.Bg;
+            cards.Margin = new Padding(0);
+            cards.Padding = new Padding(0);
+            cards.WrapContents = true;
+            cards.FlowDirection = FlowDirection.LeftToRight;
+            cards.AutoSize = true;
+            cards.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            Controls.Add(cards);
+
+            MakeLabel(lblEmpty, "No service centers match your filters.", 15, false, Cx.Muted);
+            lblEmpty.Visible = false;
+            Controls.Add(lblEmpty);
         }
 
-        private void LoadCenters()
+        private void FillFilters(string? initialBrand)
         {
-            centersContainer.Controls.Clear();
+            // Governorate starts on Cairo (as in the preview) when it exists
+            string? gov = manager.GetGovernorates().FirstOrDefault(g => g == "Cairo");
+            cmbGovernorate.SetOptions("All governorates", manager.GetGovernorates(), gov, "Governorate: ");
+            cmbArea.SetOptions("All areas", manager.GetAreas(gov), null);
 
-            var centers = _manager.GetAllServiceCenters();
-            foreach (ServiceCenter center in centers)
+            // brand typed on the Home page: select it if it is a known make, otherwise use it as search words
+            string? brandToSelect = null;
+            if (!string.IsNullOrWhiteSpace(initialBrand))
             {
-                ServiceCenterCard card = new ServiceCenterCard(center);
-                card.MouseClick += OnCenterCardClick;
-                centersContainer.Controls.Add(card);
+                brandToSelect = manager.GetBrands().FirstOrDefault(b => string.Equals(b, initialBrand.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (brandToSelect == null) searchText = initialBrand.Trim();
+            }
+            cmbBrand.SetOptions("All Makes", manager.GetBrands(), brandToSelect);
+
+            if (searchText.Length > 0)
+            {
+                lblSub.Text = "Results for \"" + searchText + "\"";
+                cmbGovernorate.SetOptions("All governorates", manager.GetGovernorates(), null, "Governorate: ");
+                cmbArea.SetOptions("All areas", manager.GetAreas(null), null);
             }
         }
 
-        private void OnCenterCardClick(object? sender, MouseEventArgs e)
+        // ---------------------------------------------------------------- filtering
+        private void OnGovernorateChanged(object? sender, EventArgs e)
         {
-            if (sender is ServiceCenterCard card)
-                _onCenterSelected?.Invoke(card.Center);
+            // the areas list depends on the governorate
+            cmbArea.SetOptions("All areas", manager.GetAreas(cmbGovernorate.SelectedValue), null);
+            ApplyFilters();
         }
 
-        private ComboBox CreateComboBox(string placeholder, int x, int y)
+        private void OnFilterChanged(object? sender, EventArgs e)
         {
-            ComboBox combo = new ComboBox
+            ApplyFilters();
+        }
+
+        private void ApplyFilters()
+        {
+            List<ServiceCenter> list = manager.Filter(cmbGovernorate.SelectedValue, cmbBrand.SelectedValue,
+                                                      cmbArea.SelectedValue, searchText);
+            cards.SuspendLayout();
+            while (cards.Controls.Count > 0)
             {
-                Location = new Point(x, y),
-                Size = new Size(224, 34),
-                Font = Px(13, false),
-                BackColor = Panel2,
-                ForeColor = White,
-                FlatStyle = FlatStyle.Flat,
-                DropDownStyle = ComboBoxStyle.DropDownList
-            };
-
-            combo.Items.Add(placeholder);
-            combo.SelectedIndex = 0;
-
-            return combo;
-        }
-
-        private static GraphicsPath RoundRect(Rectangle r, int radius)
-        {
-            int d = radius * 2;
-            GraphicsPath p = new GraphicsPath();
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
-
-        private static GraphicsPath TopRoundRect(Rectangle r, int radius)
-        {
-            int d = radius * 2;
-            GraphicsPath p = new GraphicsPath();
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddLine(r.Right, r.Bottom, r.X, r.Bottom);
-            p.CloseFigure();
-            return p;
-        }
-
-        private class RoundedPanel : Panel
-        {
-            public Color Fill = Panel1;
-            public Color Border = Line;
-            public int Radius = 12;
-
-            public RoundedPanel()
-            {
-                DoubleBuffered = true;
-                ResizeRedraw = true;
-                BackColor = Bg;
+                Control old = cards.Controls[0];
+                cards.Controls.RemoveAt(0);
+                old.Dispose();
             }
-
-            protected override void OnPaint(PaintEventArgs e)
+            foreach (ServiceCenter c in list)
             {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                e.Graphics.Clear(Parent != null ? Parent.BackColor : Bg);
-
-                using GraphicsPath path = RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), Radius);
-                using SolidBrush fill = new SolidBrush(Fill);
-                using Pen pen = new Pen(Border);
-                e.Graphics.FillPath(fill, path);
-                e.Graphics.DrawPath(pen, path);
+                CenterCard card = new CenterCard(c);
+                card.Click += new EventHandler(OnCardClick);
+                cards.Controls.Add(card);
             }
+            cards.ResumeLayout(true);
+            lblEmpty.Visible = (list.Count == 0);
         }
 
-        private class ServiceCenterCard : Control
+        private void OnCardClick(object? sender, EventArgs e)
         {
-            public ServiceCenter Center { get; }
+            CenterSelected?.Invoke(((CenterCard)sender!).Center);
+        }
+
+        // ---------------------------------------------------------------- layout
+        private void OnPageResize(object? sender, EventArgs e)
+        {
+            int w = Math.Max(400, ClientSize.Width);
+            filterCard.SetBounds(24, 103, w - 48, 70);
+            cards.MaximumSize = new Size(w - 48, 0);
+            cards.Location = new Point(24, 197);
+            lblEmpty.Location = new Point(28, 205);
+        }
+
+        private static void MakeLabel(Label l, string text, float px, bool bold, Color color)
+        {
+            l.Text = text;
+            l.Font = Cx.Px(px, bold);
+            l.ForeColor = color;
+            l.BackColor = Color.Transparent;
+            l.AutoSize = true;
+            l.Margin = new Padding(0);
+            l.Padding = new Padding(0);
+        }
+
+        // =====================================================================
+        //  one center card: photo, name, area, make chips
+        // =====================================================================
+        private class CenterCard : Control
+        {
+            public ServiceCenter Center { get; private set; }
             private bool hover;
+            private Image? image;
 
-            public ServiceCenterCard(ServiceCenter center)
+            public CenterCard(ServiceCenter center)
             {
                 Center = center;
-                Size = new Size(285, 244);
-                Margin = new Padding(0, 0, 16, 16);
+                Size = new Size(289, 225);
+                Margin = new Padding(0, 0, 20, 15);
                 Cursor = Cursors.Hand;
                 DoubleBuffered = true;
+                image = Cx.LoadImage(center.ImageName);
             }
 
-            protected override void OnMouseEnter(EventArgs e)
-            {
-                hover = true;
-                Invalidate();
-                base.OnMouseEnter(e);
-            }
-
-            protected override void OnMouseLeave(EventArgs e)
-            {
-                hover = false;
-                Invalidate();
-                base.OnMouseLeave(e);
-            }
+            protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+            protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
 
             protected override void OnPaint(PaintEventArgs e)
             {
                 Graphics g = e.Graphics;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.Clear(Bg);
+                g.Clear(Cx.Bg);
+                Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+                Rectangle photo = new Rectangle(0, 0, Width, 126);
 
-                const int radius = 12;
-                const int imageHeight = 132;
-
-                using GraphicsPath cardPath = RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), radius);
-                using (SolidBrush cardBg = new SolidBrush(Panel1))
-                    g.FillPath(cardBg, cardPath);
-
-                Rectangle imgRect = new Rectangle(1, 1, Width - 2, imageHeight);
-                using (GraphicsPath imgClip = TopRoundRect(imgRect, radius - 1))
+                using (GraphicsPath path = Cx.RoundRect(r, 14))
                 {
-                    g.SetClip(imgClip);
-                    using (LinearGradientBrush placeholder = new LinearGradientBrush(
-                        imgRect, Color.FromArgb(26, 36, 66), Panel1, 45f))
+                    using (SolidBrush fill = new SolidBrush(Cx.Panel1)) g.FillPath(fill, path);
+
+                    GraphicsState st = g.Save();
+                    g.SetClip(path, CombineMode.Intersect);
+                    if (image != null)
+                        Cx.DrawCover(g, image, photo);
+                    else
                     {
-                        g.FillRectangle(placeholder, imgRect);
+                        using (LinearGradientBrush b = new LinearGradientBrush(photo, Color.FromArgb(40, 60, 110), Cx.Bg, 45f))
+                            g.FillRectangle(b, photo);
+                        TextRenderer.DrawText(g, Center.Name, Cx.Px(14, true), photo, Cx.Soft,
+                            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
                     }
-                    g.ResetClip();
+                    g.Restore(st);
+
+                    using (Pen pen = new Pen(hover ? Cx.Accent : Cx.Line, hover ? 2 : 1)) g.DrawPath(pen, path);
                 }
 
-                using (Pen sep = new Pen(Line))
-                    g.DrawLine(sep, 1, imageHeight, Width - 2, imageHeight);
+                TextRenderer.DrawText(g, Center.Name, Cx.Px(14, true), new Rectangle(12, 136, Width - 24, 20), Cx.White,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+                TextRenderer.DrawText(g, "◉ " + Center.Area, Cx.Px(12, false), new Rectangle(12, 160, Width - 24, 18), Cx.Muted,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
 
-                TextRenderer.DrawText(
-                    g,
-                    Center.Name ?? string.Empty,
-                    Px(15, true),
-                    new Rectangle(14, 144, Width - 28, 24),
-                    White,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                // make chips: as many as fit, then "+N"
+                int x = 12;
+                for (int i = 0; i < Center.Brands.Count; i++)
+                {
+                    string text = Center.Brands[i];
+                    int w = TextRenderer.MeasureText(text, Cx.Px(11, false)).Width + 20;
+                    bool last = (i == Center.Brands.Count - 1);
+                    if (x + w > Width - 12 - (last ? 0 : 40))
+                    {
+                        text = "+" + (Center.Brands.Count - i);
+                        w = TextRenderer.MeasureText(text, Cx.Px(11, false)).Width + 20;
+                        DrawChip(g, text, x, w);
+                        break;
+                    }
+                    DrawChip(g, text, x, w);
+                    x += w + 6;
+                }
+            }
 
-                using (SolidBrush pinBrush = new SolidBrush(Muted))
-                    g.FillEllipse(pinBrush, 16, 179, 8, 8);
-
-                TextRenderer.DrawText(
-                    g,
-                    Center.Address ?? string.Empty,
-                    Px(12, false),
-                    new Rectangle(29, 173, Width - 43, 20),
-                    Muted,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-
-                using Pen borderPen = new Pen(hover ? Accent : Line, hover ? 1.5f : 1f);
-                g.DrawPath(borderPen, cardPath);
+            private static void DrawChip(Graphics g, string text, int x, int w)
+            {
+                Rectangle chip = new Rectangle(x, 187, w, 24);
+                using (GraphicsPath p = Cx.RoundRect(chip, 6))
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(28, 36, 66)))
+                    g.FillPath(b, p);
+                TextRenderer.DrawText(g, text, Cx.Px(11, false), chip, Cx.Soft,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             }
         }
     }
