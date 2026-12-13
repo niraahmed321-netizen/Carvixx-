@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Carvixx.Data;
 using Carvixx.Models;
 
@@ -82,6 +82,13 @@ namespace Carvixx.Helpers
                     ServiceCenterId = state.ServiceCenters[i % state.ServiceCenters.Count].Id
                 });
             }
+        }
+
+        public static string CategoryOf(string name)
+        {
+            foreach (var row in Rows)
+                if (string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase)) return row.Category;
+            return "";
         }
 
         public static Service? Find(ApplicationState state, string name)

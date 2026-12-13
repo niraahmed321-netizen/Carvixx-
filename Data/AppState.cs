@@ -29,14 +29,14 @@ namespace Carvixx.Data
         public static ServiceCenterManager Centers { get; } = new ServiceCenterManager(Data);
 
         public static BookingManager Bookings { get; } = new BookingManager(Data);
+        public static TrackingManager Tracking { get; } = new TrackingManager();
+        public static PaymentManager Payment { get; } = new PaymentManager();
+        public static ReviewManager Review { get; } = new ReviewManager();
+        public static RewardManager Reward { get; } = new RewardManager();
 
-        // TODO (M5): add TrackingManager here when its file arrives.
 
-        // TODO (M5): add PaymentManager here when its file arrives.
 
-        // TODO (M5): add ReviewManager here when its file arrives.
 
-        // TODO (M5): add RewardManager here when its file arrives.
 
         // The main window, so any screen can ask it to open another screen.
         public static MainForm Shell { get; set; } = null!;

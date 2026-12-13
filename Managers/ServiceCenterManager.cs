@@ -1,4 +1,4 @@
-using Carvixx.Data;
+﻿using Carvixx.Data;
 using Carvixx.Enums;
 using Carvixx.Models;
 
@@ -119,6 +119,10 @@ namespace Carvixx.Managers
         // When Member 2 adds a "selected vehicle" to Session, return it here instead.
         public Vehicle? GetVehicleForBooking(User user)
         {
+            // the vehicle chosen in My Garage comes first
+            Vehicle? chosen = Carvixx.Data.AppState.CurrentVehicle;
+            if (chosen != null && chosen.UserId == user.Id) return chosen;
+
             foreach (Vehicle v in state.Vehicles)
                 if (v.UserId == user.Id) return v;
             return null;
