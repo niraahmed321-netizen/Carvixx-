@@ -1,4 +1,4 @@
-using System.Drawing.Drawing2D;
+﻿using System.Drawing.Drawing2D;
 using Carvixx.Data;
 using Carvixx.Managers;
 using Carvixx.Models;
@@ -12,6 +12,7 @@ namespace Carvixx.Forms
     {
         private readonly ServiceCenterManager manager;
         private string searchText = "";
+        private string? category;          // chosen on the Home page
 
         public event Action<ServiceCenter>? CenterSelected;
 
@@ -26,7 +27,8 @@ namespace Carvixx.Forms
 
         // Same signature MainForm already uses:  new ServiceCentersForm(_state, OpenCenterDetails)
         // initialBrand: what the user typed in the Home page "Brand" box (can be omitted).
-        public ServiceCentersForm(ApplicationState state, Action<ServiceCenter> openCenter, string? initialBrand = null)
+        public ServiceCentersForm(ApplicationState state, Action<ServiceCenter> openCenter, string? initialBrand = null,
+                                  string? category = null)
         {
             manager = new ServiceCenterManager(state);
             CenterSelected += openCenter;
@@ -40,6 +42,7 @@ namespace Carvixx.Forms
 
             BuildUi();
             FillFilters(initialBrand);
+            SetCategory(category);
             ApplyFilters();
             Resize += new EventHandler(OnPageResize);
             OnPageResize(null, EventArgs.Empty);
@@ -107,6 +110,19 @@ namespace Carvixx.Forms
         }
 
         // ---------------------------------------------------------------- filtering
+        private void SetCategory(string? chosen)
+        {
+            if (chosen == null) return;
+
+            // the Home card uses a shorter title than the service list
+            category = chosen == "Washing & Detailing" ? "Car Care & Enhancement" : chosen;
+            lblSub.Text = "Centers offering: " + chosen;
+
+            // show every governorate
+            cmbGovernorate.SetOptions("All governorates", manager.GetGovernorates(), null, "Governorate: ");
+            cmbArea.SetOptions("All areas", manager.GetAreas(null), null);
+        }
+
         private void OnGovernorateChanged(object? sender, EventArgs e)
         {
             // the areas list depends on the governorate
@@ -123,6 +139,10 @@ namespace Carvixx.Forms
         {
             List<ServiceCenter> list = manager.Filter(cmbGovernorate.SelectedValue, cmbBrand.SelectedValue,
                                                       cmbArea.SelectedValue, searchText);
+            if (category != null)
+                list = list.Where(c => manager.GetServices(c.Id)
+                                              .Any(s => Carvixx.Helpers.ServiceCatalog.CategoryOf(s.Name) == category))
+                           .ToList();
             cards.SuspendLayout();
             while (cards.Controls.Count > 0)
             {

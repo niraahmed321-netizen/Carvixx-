@@ -62,6 +62,7 @@ namespace Carvixx.Forms
             _state = state;
             AppState.Shell = this;
             BuildUi();
+            AddGarageButton();
             Shown += (s, e) => { if (!AppState.IsSignedIn) ShowLoginForm(); };
         }
 
@@ -106,6 +107,12 @@ namespace Carvixx.Forms
             search.LeftPadding = 26;
             search.SetBounds(186, 16, 561, 33);
             search.Inner.PlaceholderText = "Search service centers and services...";
+            search.Inner.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;          // no beep
+                OpenServiceCenters(search.Inner.Text.Trim());
+            };
             header.Controls.Add(search);
 
             userButton.Click += new EventHandler(OnUserButtonClick);
@@ -143,6 +150,7 @@ namespace Carvixx.Forms
         {
             int w = header.Width;
             userButton.SetBounds(w - 24 - 150, 8, 150, 46);
+            garageButton?.SetBounds(w - 24 - 150 - 12 - 130, 11, 130, 40);
             header.Invalidate();
         }
 
@@ -158,6 +166,10 @@ namespace Carvixx.Forms
             {
                 ShowBookings();
             }
+            else if (activeTab == 3 || activeTab == 4)
+            {
+                ShowMemberPage(activeTab);
+            }
             else
             {
                 ShowHome();
@@ -165,9 +177,9 @@ namespace Carvixx.Forms
             }
         }
 
-        private void OpenServiceCenters()
+        private void OpenServiceCenters(string? brand = null, string? category = null)
         {
-            ShowPage(new ServiceCentersForm(_state, OpenCenterDetails));
+            ShowPage(new ServiceCentersForm(_state, OpenCenterDetails, brand, category));
             activeTab = 1;
             ShowActiveTab();
         }
@@ -176,7 +188,8 @@ namespace Carvixx.Forms
         {
             BeginInvoke(new Action(() =>
             {
-                ShowPage(new CenterDetailsForm(_state, center, bookingManager: AppState.Bookings));
+                ShowPage(new CenterDetailsForm(_state, center, bookingManager: AppState.Bookings,
+                    reviewsFactory: c => new CenterReviews(c)));
                 activeTab = 1;
                 ShowActiveTab();
             }));
@@ -218,10 +231,28 @@ namespace Carvixx.Forms
             cap.Location = new Point(20, 17);
             txtBrand.SetBounds(16, 45, 131, 36);
             txtBrand.Inner.PlaceholderText = "Brand";
+            txtBrand.Inner.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                OnSearchClick(s, EventArgs.Empty);
+            };
             txtModel.SetBounds(156, 45, 131, 36);
             txtModel.Inner.PlaceholderText = "Model";
+            txtModel.Inner.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                OnSearchClick(s, EventArgs.Empty);
+            };
             txtYear.SetBounds(296, 45, 91, 36);
             txtYear.Inner.PlaceholderText = "Year";
+            txtYear.Inner.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                OnSearchClick(s, EventArgs.Empty);
+            };
             RoundedButton search = new RoundedButton();
             search.Text = "Search";
             search.SetBounds(396, 45, 71, 36);
@@ -273,13 +304,12 @@ namespace Carvixx.Forms
                 { lblError.Text = "Year must be between 1990 and next year."; return; }
             }
             lblError.Text = "";
-            // Later: open the Service Centers page filtered by the brand.
+            OpenServiceCenters(txtBrand.Inner.Text.Trim());
         }
 
         private void OnCategoryClick(object? sender, EventArgs e)
         {
-            // Later: open the Service Centers page filtered by this category.
-            MessageBox.Show(((CategoryCard)sender!).Title, "Category");
+            OpenServiceCenters(category: ((CategoryCard)sender!).Title);
         }
 
         // ---------------------------------------------------------------- user / profile

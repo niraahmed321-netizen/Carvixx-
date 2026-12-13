@@ -178,6 +178,29 @@ namespace Carvixx.Managers
             return booking;
         }
 
+        // Used by the Tracking page: Confirmed -> InProgress -> Completed (can be undone).
+        public bool Advance(Booking booking)
+        {
+            BookingStatus next;
+            if (booking.Status == BookingStatus.Confirmed) next = BookingStatus.InProgress;
+            else if (booking.Status == BookingStatus.InProgress) next = BookingStatus.Completed;
+            else return false;
+
+            BookingAction action = Snapshot(booking, BookingActionType.Process, next,
+                                            "Booking " + booking.Id + " is now " + next);
+            booking.Status = next;
+            Record(action);
+            RebuildQueues();
+            AppState.Save();
+            return true;
+        }
+
+        public void ClearHistory()
+        {
+            while (UndoStack.TryPop(out _)) { }
+            RedoStack.Clear();
+        }
+
         public bool Cancel(int bookingId)
         {
             Booking? booking = Find(bookingId);
