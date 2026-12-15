@@ -32,9 +32,9 @@ namespace Carvixx.Forms
             bookings = AppState.Bookings.ActiveFor(AppState.CurrentUserId);
 
             Ui.L(this, "TRACKING", 24, 28, 34, true, Theme.Ink);
-            Ui.L(this, "Follow your booking, pay and rate the service.", 24, 76, 14, false, Theme.Muted);
+            Ui.L(this, "Follow your booking, pay and rate the service.", 24, 88, 14, false, Theme.Muted);
 
-            Card top = new Card { Left = 24, Top = 112, Width = 1199, Height = 180 };
+            Card top = new Card { Left = 24, Top = 124, Width = 1199, Height = 180 };
             Controls.Add(top);
             cmbBooking = Ui.Combo(top, 20, 20, 500);
             btnAdvance = Ui.Button(top, "Advance progress", 989, 14, 190, 40, Advance);
@@ -45,7 +45,7 @@ namespace Carvixx.Forms
             track.Controls.Add(fill);
             top.Controls.Add(track);
 
-            Card pay = new Card { Left = 24, Top = 308, Width = 590, Height = 440 };
+            Card pay = new Card { Left = 24, Top = 320, Width = 590, Height = 440 };
             Controls.Add(pay);
             Ui.L(pay, "PAYMENT (DEMO)", 20, 18, 18, true);
             lblTotal = Ui.L(pay, "", 20, 52, 16, true, Theme.Green, 540, 26);
@@ -56,7 +56,7 @@ namespace Carvixx.Forms
             btnPay = Ui.Button(pay, "Pay", 20, 234, 550, 40, Pay);
             lblReceipt = Ui.L(pay, "", 20, 286, 12, false, Theme.Muted, 550, 145);
 
-            Card rate = new Card { Left = 633, Top = 308, Width = 590, Height = 440 };
+            Card rate = new Card { Left = 633, Top = 320, Width = 590, Height = 440 };
             Controls.Add(rate);
             Ui.L(rate, "REVIEW", 20, 18, 18, true);
             cmbStars = Ui.Combo(rate, 20, 60, 200, "5 stars", "4 stars", "3 stars", "2 stars", "1 star");
@@ -71,7 +71,7 @@ namespace Carvixx.Forms
             if (bookings.Count > 0) cmbBooking.SelectedIndex = bookings.Count - 1;
 
             RefreshView();
-            AutoScrollMinSize = new Size(0, 770);
+            AutoScrollMinSize = new Size(0, 780);
         }
 
         private Booking? Selected

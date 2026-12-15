@@ -1,5 +1,6 @@
-using System.Drawing.Drawing2D;
+﻿using System.Drawing.Drawing2D;
 using Carvixx.Enums;
+using Carvixx.Helpers;
 
 namespace Carvixx.Forms
 {
@@ -29,7 +30,7 @@ namespace Carvixx.Forms
             string key = px + (bold ? "b" : "r");
             if (!fonts.TryGetValue(key, out Font? f))
             {
-                f = new Font("Segoe UI", px, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+                f = new Font("Segoe UI", px * UiScale.Factor, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
                 fonts[key] = f;
             }
             return f;
@@ -186,7 +187,7 @@ namespace Carvixx.Forms
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Cx.ParentFill(Parent));
-            Rectangle box = new Rectangle(0, 3, 18, 18);
+            Rectangle box = new Rectangle(0, UiScale.P(3), UiScale.P(18), UiScale.P(18));
             using (GraphicsPath path = Cx.RoundRect(box, 4))
             using (SolidBrush b = new SolidBrush(isChecked ? Cx.Accent : Cx.Panel2))
             {
@@ -196,7 +197,7 @@ namespace Carvixx.Forms
             if (isChecked)
                 TextRenderer.DrawText(g, "✓", Cx.Px(12, true), box, Color.White,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-            TextRenderer.DrawText(g, Text, Font, new Rectangle(28, 0, Width - 28, Height), Cx.White,
+            TextRenderer.DrawText(g, Text, Font, new Rectangle(UiScale.P(28), 0, Width - UiScale.P(28), Height), Cx.White,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
         }
     }

@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 using Carvixx.Data;
 using Carvixx.Helpers;
@@ -15,7 +15,9 @@ namespace Carvixx.Forms
             BackColor = Theme.Bg;
             ForeColor = Theme.Ink;
             Font = Theme.F(13);
-            FormBorderStyle = FormBorderStyle.None;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            Text = "Carvixx - Sign up";
+            StartPosition = FormStartPosition.CenterParent;
             AutoScroll = true;
 
             BrandPanel.Create(this, "Book your car", "service online.",
@@ -64,14 +66,15 @@ namespace Carvixx.Forms
                     return;
                 }
 
-                AppState.Shell.AfterSignIn();
+                AppState.LeaveGuest();
+                Close();                 // signed up: the app opens its main window
             }
 
             Ui.Button(card, "Create account", 32, 522, 396, 44, Submit, true, 10);
 
             Label toggle = Ui.L(card, "Already have an account? Login", 0, 588, 13, false, Theme.Ink, 460, 20,
                                 ContentAlignment.TopCenter);
-            Ui.Clickable(toggle, () => AppState.Shell.ShowLoginForm());
+            Ui.Clickable(toggle, Close);      // back to the login screen
 
             foreach (TextBox box in new[] { txtName, txtEmail, txtPhone, txtPass, txtConfirm })
                 box.KeyDown += (s, e) =>
@@ -81,6 +84,8 @@ namespace Carvixx.Forms
                     e.SuppressKeyPress = true;
                     Submit();
                 };
+
+            UiScale.Apply(this);
         }
     }
 }

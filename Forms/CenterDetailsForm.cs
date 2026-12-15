@@ -1,5 +1,6 @@
-using System.Drawing.Drawing2D;
+﻿using System.Drawing.Drawing2D;
 using Carvixx.Data;
+using Carvixx.Helpers;
 using Carvixx.Enums;
 using Carvixx.Managers;
 using Carvixx.Models;
@@ -262,24 +263,26 @@ namespace Carvixx.Forms
         // ---------------------------------------------------------------- layout
         private void OnPageResize(object? sender, EventArgs e)
         {
-            const int rightW = 430, gap = 26;
-            int w = Math.Max(600, ClientSize.Width);
-            int leftW = Math.Max(460, w - 48 - rightW - gap);
+            int rightW = UiScale.S(this, 430), gap = UiScale.S(this, 26);
+            int w = Math.Max(UiScale.S(this, 600), ClientSize.Width);
+            int leftW = Math.Max(UiScale.S(this, 460), w - UiScale.S(this, 48) - rightW - gap);
 
-            banner.SetBounds(24, 11, leftW + gap + rightW, 170);
-            aboutCard.SetBounds(24, 197, leftW, 90);
+            banner.SetBounds(UiScale.S(this, 24), UiScale.S(this, 24), leftW + gap + rightW, UiScale.S(this, 170));
+            aboutCard.SetBounds(UiScale.S(this, 24), UiScale.S(this, 210), leftW, UiScale.S(this, 90));
 
             int rows = (tiles.Count + 1) / 2;
-            int tileW = (leftW - 40 - 19) / 2;
-            int cardH = 52 + rows * 86 + Math.Max(0, rows - 1) * 13 + 20;
-            servicesCard.SetBounds(24, 301, leftW, cardH);
+            int tileW = (leftW - UiScale.S(this, 40) - UiScale.S(this, 19)) / 2;
+            int cardH = UiScale.S(this, 52) + rows * UiScale.S(this, 86) + Math.Max(0, rows - 1) * UiScale.S(this, 13) + UiScale.S(this, 20);
+            servicesCard.SetBounds(UiScale.S(this, 24), UiScale.S(this, 314), leftW, cardH);
             for (int i = 0; i < tiles.Count; i++)
-                tiles[i].SetBounds(20 + (i % 2) * (tileW + 19), 52 + (i / 2) * 99, tileW, 86);
+                tiles[i].SetBounds(UiScale.S(this, 20) + (i % 2) * (tileW + UiScale.S(this, 19)),
+                                   UiScale.S(this, 52) + (i / 2) * UiScale.S(this, 99), tileW, UiScale.S(this, 86));
 
             if (reviews != null)
-                reviews.SetBounds(24, servicesCard.Bottom + 13, leftW, reviews.Height > 0 ? reviews.Height : 300);
+                reviews.SetBounds(UiScale.S(this, 24), servicesCard.Bottom + UiScale.S(this, 13), leftW,
+                                  reviews.Height > 0 ? reviews.Height : UiScale.S(this, 300));
 
-            bookCard.SetBounds(24 + leftW + gap, 197, rightW, bookHeight);
+            bookCard.SetBounds(UiScale.S(this, 24) + leftW + gap, UiScale.S(this, 210), rightW, UiScale.S(this, bookHeight));
         }
 
         // ---------------------------------------------------------------- helpers
@@ -352,9 +355,9 @@ namespace Carvixx.Forms
                     using (Pen pen = new Pen(Color.FromArgb(225, 228, 238))) g.DrawPath(pen, path);
                 }
 
-                TextRenderer.DrawText(g, title, Cx.Px(36, true), new Rectangle(24, 88, Width - 48, 50), Color.White,
+                TextRenderer.DrawText(g, title, Cx.Px(36, true), new Rectangle(UiScale.P(24), UiScale.P(88), Width - UiScale.P(48), UiScale.P(50)), Color.White,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
-                TextRenderer.DrawText(g, location, Cx.Px(15, false), new Rectangle(24, 140, Width - 48, 22), Color.White,
+                TextRenderer.DrawText(g, location, Cx.Px(15, false), new Rectangle(UiScale.P(24), UiScale.P(140), Width - UiScale.P(48), UiScale.P(22)), Color.White,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
             }
         }

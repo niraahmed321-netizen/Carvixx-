@@ -1,5 +1,6 @@
 ﻿using System.Drawing.Drawing2D;
 using Carvixx.Data;
+using Carvixx.Helpers;
 using Carvixx.Managers;
 using Carvixx.Models;
 
@@ -52,9 +53,9 @@ namespace Carvixx.Forms
         private void BuildUi()
         {
             MakeLabel(lblTitle, "SERVICE CENTERS", 36, true, Cx.White);
-            lblTitle.Location = new Point(22, 18);
+            lblTitle.Location = new Point(24, 24);
             MakeLabel(lblSub, "Find a trusted center and book your service online.", 15, false, Cx.Muted);
-            lblSub.Location = new Point(26, 68);
+            lblSub.Location = new Point(24, 84);
             Controls.Add(lblTitle);
             Controls.Add(lblSub);
 
@@ -168,11 +169,11 @@ namespace Carvixx.Forms
         // ---------------------------------------------------------------- layout
         private void OnPageResize(object? sender, EventArgs e)
         {
-            int w = Math.Max(400, ClientSize.Width);
-            filterCard.SetBounds(24, 103, w - 48, 70);
-            cards.MaximumSize = new Size(w - 48, 0);
-            cards.Location = new Point(24, 197);
-            lblEmpty.Location = new Point(28, 205);
+            int w = Math.Max(UiScale.S(this, 400), ClientSize.Width);
+            filterCard.SetBounds(UiScale.S(this, 24), UiScale.S(this, 118), w - UiScale.S(this, 48), UiScale.S(this, 70));
+            cards.MaximumSize = new Size(w - UiScale.S(this, 48), 0);
+            cards.Location = new Point(UiScale.S(this, 24), UiScale.S(this, 212));
+            lblEmpty.Location = new Point(UiScale.S(this, 24), UiScale.S(this, 220));
         }
 
         private static void MakeLabel(Label l, string text, float px, bool bold, Color color)
@@ -214,7 +215,7 @@ namespace Carvixx.Forms
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.Clear(Cx.Bg);
                 Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
-                Rectangle photo = new Rectangle(0, 0, Width, 126);
+                Rectangle photo = new Rectangle(0, 0, Width, UiScale.P(126));
 
                 using (GraphicsPath path = Cx.RoundRect(r, 14))
                 {
@@ -236,33 +237,33 @@ namespace Carvixx.Forms
                     using (Pen pen = new Pen(hover ? Cx.Accent : Cx.Line, hover ? 2 : 1)) g.DrawPath(pen, path);
                 }
 
-                TextRenderer.DrawText(g, Center.Name, Cx.Px(14, true), new Rectangle(12, 136, Width - 24, 20), Cx.White,
+                TextRenderer.DrawText(g, Center.Name, Cx.Px(14, true), new Rectangle(UiScale.P(12), UiScale.P(136), Width - UiScale.P(24), UiScale.P(20)), Cx.White,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
-                TextRenderer.DrawText(g, "◉ " + Center.Area, Cx.Px(12, false), new Rectangle(12, 160, Width - 24, 18), Cx.Muted,
+                TextRenderer.DrawText(g, "◉ " + Center.Area, Cx.Px(12, false), new Rectangle(UiScale.P(12), UiScale.P(160), Width - UiScale.P(24), UiScale.P(18)), Cx.Muted,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
 
                 // make chips: as many as fit, then "+N"
-                int x = 12;
+                int x = UiScale.P(12);
                 for (int i = 0; i < Center.Brands.Count; i++)
                 {
                     string text = Center.Brands[i];
-                    int w = TextRenderer.MeasureText(text, Cx.Px(11, false)).Width + 20;
+                    int w = TextRenderer.MeasureText(text, Cx.Px(11, false)).Width + UiScale.P(20);
                     bool last = (i == Center.Brands.Count - 1);
-                    if (x + w > Width - 12 - (last ? 0 : 40))
+                    if (x + w > Width - UiScale.P(12) - (last ? 0 : UiScale.P(40)))
                     {
                         text = "+" + (Center.Brands.Count - i);
-                        w = TextRenderer.MeasureText(text, Cx.Px(11, false)).Width + 20;
+                        w = TextRenderer.MeasureText(text, Cx.Px(11, false)).Width + UiScale.P(20);
                         DrawChip(g, text, x, w);
                         break;
                     }
                     DrawChip(g, text, x, w);
-                    x += w + 6;
+                    x += w + UiScale.P(6);
                 }
             }
 
             private static void DrawChip(Graphics g, string text, int x, int w)
             {
-                Rectangle chip = new Rectangle(x, 187, w, 24);
+                Rectangle chip = new Rectangle(x, UiScale.P(187), w, UiScale.P(24));
                 using (GraphicsPath p = Cx.RoundRect(chip, 6))
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(28, 36, 66)))
                     g.FillPath(b, p);

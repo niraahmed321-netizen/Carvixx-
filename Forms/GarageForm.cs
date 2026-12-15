@@ -26,26 +26,26 @@ namespace Carvixx.Forms
             AutoScroll = true;
 
             Ui.L(this, "MY GARAGE", 24, 28, 34, true, Theme.Ink);
-            Ui.L(this, "Add your vehicle, then choose the one you want to book for.", 24, 76, 14, false, Theme.Muted);
+            Ui.L(this, "Add your vehicle, then choose the one you want to book for.", 24, 88, 14, false, Theme.Muted);
 
-            Card add = new Card { Left = 24, Top = 112, Width = 1199, Height = 64 };
+            Card add = new Card { Left = 24, Top = 124, Width = 1199, Height = 64 };
             Controls.Add(add);
             cmbType = Ui.Combo(add, 12, 18, 160, "Car", "Bike", "Truck");
             txtBrand = Ui.Field(add, 184, 12, 300, 40, "Brand (e.g. BMW)");
             txtModel = Ui.Field(add, 496, 12, 300, 40, "Model (e.g. 320i 2020)");
             Ui.Button(add, "Add vehicle", 808, 12, 180, 40, AddVehicle);
 
-            grid = Ui.Grid(this, 24, 196, 1199, 360,
+            grid = Ui.Grid(this, 24, 208, 1199, 360,
                 ("type", "Type", 80),
                 ("brand", "Brand", 150),
                 ("model", "Model", 150),
                 ("used", "Used for booking", 100));
 
-            Ui.Button(this, "Use selected", 24, 576, 180, 40, UseSelected);
-            Ui.Button(this, "Remove", 216, 576, 120, 40, RemoveSelected, false);
+            Ui.Button(this, "Use selected", 24, 588, 180, 40, UseSelected);
+            Ui.Button(this, "Remove", 216, 588, 120, 40, RemoveSelected, false);
 
             RefreshView();
-            AutoScrollMinSize = new Size(0, 640);
+            AutoScrollMinSize = new Size(0, 660);
         }
 
         private Vehicle? Selected

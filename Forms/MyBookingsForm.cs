@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -29,9 +29,9 @@ namespace Carvixx.Forms
             AutoScroll = true;
 
             Ui.L(this, "MY BOOKINGS", 24, 28, 34, true, Theme.Ink);
-            lblSummary = Ui.L(this, "", 24, 76, 14, false, Theme.Muted);
+            lblSummary = Ui.L(this, "", 24, 88, 14, false, Theme.Muted);
 
-            Card bar = new Card { Radius = 18, Left = 24, Top = 112, Width = 1199, Height = 64 };
+            Card bar = new Card { Radius = 18, Left = 24, Top = 124, Width = 1199, Height = 64 };
             Controls.Add(bar);
 
             txtSearch = Ui.Field(bar, 12, 12, 250, 40, "Search booking, car, center");
@@ -43,7 +43,7 @@ namespace Carvixx.Forms
             Ui.Button(bar, "Undo", 956, 12, 110, 40, Undo, false, 10);
             Ui.Button(bar, "Redo", 1076, 12, 110, 40, Redo, false, 10);
 
-            grid = Ui.Grid(this, 24, 196, 1199, 420,
+            grid = Ui.Grid(this, 24, 208, 1199, 420,
                 ("id", "Booking", 70),
                 ("customer", "Customer", 110),
                 ("vehicle", "Vehicle", 130),
@@ -54,13 +54,13 @@ namespace Carvixx.Forms
                 ("time", "Est. time", 80),
                 ("status", "Status", 90));
 
-            lblQueues = Ui.L(this, "", 24, 632, 12, false, Theme.Muted, 1199, 60);
+            lblQueues = Ui.L(this, "", 24, 644, 12, false, Theme.Muted, 1199, 60);
 
             txtSearch.TextChanged += (s, e) => RefreshView();
             cmbSort.SelectedIndexChanged += (s, e) => RefreshView();
 
             RefreshView();
-            AutoScrollMinSize = new Size(0, 760);
+            AutoScrollMinSize = new Size(0, 780);
         }
 
         private void RefreshView()
