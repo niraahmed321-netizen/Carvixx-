@@ -12,5 +12,8 @@ namespace Carvixx.Data
     public static class Session
     {
         public static User? CurrentUser { get; set; }
+
+        // Browsing without an account: the app is open but nobody is signed in.
+        public static bool Guest { get; set; }
     }
 }

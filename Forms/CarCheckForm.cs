@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -31,14 +31,14 @@ namespace Carvixx.Forms
             List<DiagnosisManager.SymptomRule> symptoms = AppState.Diagnosis.Symptoms;
 
             Ui.L(this, "CAR CHECK", 24, 28, 34, true, Theme.Ink);
-            Ui.L(this, "Tick Yes for every symptom that matches your car. Leave it unticked for No.", 24, 76, 14,
+            Ui.L(this, "Tick Yes for every symptom that matches your car. Leave it unticked for No.", 24, 88, 14,
                  false, Theme.Muted);
 
             Card card = new Card
             {
                 Radius = 18,
                 Left = 24,
-                Top = 112,
+                Top = 124,
                 Width = 760,
                 Height = 70 + symptoms.Count * 40 + 60
             };
@@ -65,25 +65,25 @@ namespace Carvixx.Forms
                 boxes.Add(box);
             }
 
-            Card result = new Card { Radius = 18, Left = 808, Top = 112, Width = 415, Height = 420 };
+            Card result = new Card { Radius = 18, Left = 808, Top = 124, Width = 432, Height = 448 };
             Controls.Add(result);
 
-            Ui.L(result, "SUGGESTED SERVICES", 20, 16, 16, true, Theme.Ink);
+            Ui.L(result, "SUGGESTED SERVICES", 20, 20, 16, true, Theme.Ink);
 
-            listHost = new Panel { Left = 20, Top = 52, Width = 375, Height = 250, BackColor = Color.Transparent };
+            listHost = new Panel { Left = 20, Top = 56, Width = 392, Height = 250, BackColor = Color.Transparent };
             result.Controls.Add(listHost);
 
-            lblTotal = Ui.L(result, "", 20, 306, 13, true, Theme.Blue, 375, 24);
+            lblTotal = Ui.L(result, "", 20, 316, 13, true, Theme.Blue, 392, 24);
 
             foreach (CheckBox box in boxes)
                 box.CheckedChanged += (s, e) => RefreshSuggestions();
 
             RefreshSuggestions();
 
-            Ui.Button(result, "Book these services", 20, 340, 375, 46, BookSuggested, true, 12);
+            Ui.Button(result, "Book these services", 20, 352, 392, 46, BookSuggested, true, 12);
 
             Ui.L(result, "Creates a booking at the center that offers them. You can change it later.",
-                 20, 390, 11, false, Theme.Muted, 375, 16);
+                 20, 410, 11, false, Theme.Muted, 392, 16);
 
             Ui.Button(this, "Skip the check", 24, card.Top + card.Height + 16, 180, 40, () =>
             {

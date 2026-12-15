@@ -57,6 +57,25 @@ namespace Carvixx.Data
             get { return Session.CurrentUser != null; }
         }
 
+        // Guest mode: the app is open without an account. Only the pages that show the user's own
+        // data (bookings, garage, tracking, rewards, profile) are closed to a guest.
+        public static bool IsGuest
+        {
+            get { return Session.CurrentUser == null && Session.Guest; }
+        }
+
+        public static void EnterGuest()
+        {
+            Session.CurrentUser = null;
+            Session.Guest = true;
+        }
+
+        // called once a guest signs in or signs up
+        public static void LeaveGuest()
+        {
+            Session.Guest = false;
+        }
+
         public static int CurrentUserId
         {
             get { return Session.CurrentUser == null ? 0 : Session.CurrentUser.Id; }
@@ -75,6 +94,7 @@ namespace Carvixx.Data
         public static void SignOut()
         {
             Session.CurrentUser = null;
+            Session.Guest = false;
             CurrentVehicle = null;
             SuggestedServices.Clear();
             Save();

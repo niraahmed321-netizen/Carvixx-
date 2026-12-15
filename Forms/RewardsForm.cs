@@ -22,14 +22,14 @@ namespace Carvixx.Forms
             int userId = AppState.CurrentUserId;
 
             Ui.L(this, "REWARDS", 24, 28, 34, true, Theme.Ink);
-            Ui.L(this, "1 point for every 10 EGP you pay.", 24, 76, 14, false, Theme.Muted);
+            Ui.L(this, "1 point for every 10 EGP you pay.", 24, 88, 14, false, Theme.Muted);
 
-            Card total = new Card { Left = 24, Top = 112, Width = 1199, Height = 110 };
+            Card total = new Card { Left = 24, Top = 124, Width = 1199, Height = 110 };
             Controls.Add(total);
             Ui.L(total, AppState.Reward.TotalPoints(userId).ToString(), 24, 16, 46, true, Theme.Blue);
             Ui.L(total, "total points", 26, 76, 13, false, Theme.Muted);
 
-            DataGridView grid = Ui.Grid(this, 24, 240, 1199, 460,
+            DataGridView grid = Ui.Grid(this, 24, 254, 1199, 460,
                 ("date", "Date", 120),
                 ("booking", "Booking", 80),
                 ("center", "Center", 200),
@@ -43,7 +43,7 @@ namespace Carvixx.Forms
                               AppState.Bookings.CenterName(booking), "+" + entry.Points);
             }
 
-            AutoScrollMinSize = new Size(0, 720);
+            AutoScrollMinSize = new Size(0, 760);
         }
     }
 }

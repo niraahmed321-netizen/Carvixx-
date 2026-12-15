@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -27,7 +27,7 @@ namespace Carvixx.Helpers
         // Segoe UI ships with Windows.
         public static Font F(float px, bool bold = false)
         {
-            return new Font("Segoe UI", px, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+            return new Font("Segoe UI", px * UiScale.Factor, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
         }
 
         private static readonly Dictionary<string, Image?> cache = new Dictionary<string, Image?>();
@@ -122,11 +122,11 @@ namespace Carvixx.Helpers
             {
                 GraphicsState state = g.Save();
                 g.SetClip(path);
-                g.IntersectClip(new Rectangle(0, 0, Width, TopHeight));
+                g.IntersectClip(new Rectangle(0, 0, Width, UiScale.P(TopHeight)));
 
                 if (Picture != null)
                 {
-                    Theme.DrawCover(g, Picture, new Rectangle(0, 0, Width, TopHeight));
+                    Theme.DrawCover(g, Picture, new Rectangle(0, 0, Width, UiScale.P(TopHeight)));
                 }
                 else
                 {
